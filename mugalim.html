@@ -14,7 +14,7 @@ header h1{font-size:20px;margin:0;margin-right:auto}
 .btn{border:0;border-radius:10px;padding:9px 14px;font:700 14px inherit;font-family:inherit;cursor:pointer;background:#f4f1e8;color:var(--acc)}
 .btn.y{background:#ffd75e}.btn.on{background:#7ee08a}
 main{padding:18px 22px 60px;max-width:1500px;margin:0 auto}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
 .stat .v{font-size:30px;font-weight:800;line-height:1.1}.stat .l{color:var(--dim);font-size:13px}
 .tw{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:auto}
@@ -42,6 +42,16 @@ dialog .in{padding:20px}dialog h2{margin:0 0 8px}
 .qrbox{text-align:center}.qrbox svg{width:min(70vh,520px);height:auto}
 .kv{margin:6px 0}.kv b{display:inline-block;min-width:150px;color:var(--dim);font-weight:600}
 .close{float:right}
+
+.flow{background:#2a4637;color:#f4f1e8;padding:12px 22px 14px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;position:sticky;top:0;z-index:4;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.flow .clock{font:800 30px/1 ui-monospace,Menlo,monospace;min-width:92px}
+.flow .now{flex:1;min-width:260px}.flow .now b{font-size:19px;display:block}.flow .now span{font-size:14px;color:#cfe0d3}
+.flow .now i{font-style:normal;color:#ffd75e}
+.flow .nx{font-size:13px;color:#bfd0c4;max-width:300px}
+.flow .prog{flex-basis:100%;height:6px;background:rgba(255,255,255,.15);border-radius:3px;overflow:hidden}.flow .prog i{display:block;height:100%;background:#ffd75e}
+.flow .btn{padding:8px 12px}
+.pulse{animation:pl 1s infinite alternate}@keyframes pl{to{box-shadow:0 0 0 6px rgba(255,215,94,.45)}}
+@media(max-width:1100px){table{min-width:940px}td,th{padding:7px 4px}.c{min-width:38px;padding:3px 5px}header h1{font-size:17px}main{padding:14px}}
 </style>
 </head>
 <body>
@@ -53,6 +63,14 @@ dialog .in{padding:20px}dialog h2{margin:0 0 8px}
  <button class="btn" id="csv">⬇ CSV</button>
  <button class="btn" id="reset">Жаңа сабақ</button>
 </header>
+<div class="flow" id="flow">
+ <div class="clock" id="clk">0:00</div>
+ <button class="btn y" id="go">▶ Сабақты бастау</button>
+ <div class="now" id="now"><b>Сабақ әлі басталған жоқ</b><span>«Сабақты бастау» батырмасын қоңырау соғылғанда басыңыз – кезеңдер уақыт бойынша өзі ауысады.</span></div>
+ <div class="nx" id="nx"></div>
+ <button class="btn" id="prev">◀</button><button class="btn" id="next">▶</button>
+ <div class="prog"><i id="bar" style="width:0"></i></div>
+</div>
 <main>
  <div class="stats" id="stats"></div>
  <div class="tw"><table id="tbl"></table></div>
@@ -102,7 +120,7 @@ function render(){
  $('#stats').innerHTML=`<div class="stat"><div class="v">${L.length}</div><div class="l">оқушы кірді · ${active} белсенді (5 мин)</div></div>
  <div class="stat"><div class="v">${kbDone.length} / ${L.length}</div><div class="l">ҚБ тапсырды</div></div>
  <div class="stat"><div class="v">${kbDone.length?fmt(avg):'–'}</div><div class="l">ҚБ орташа балы (10-нан)</div></div>
- <div class="stat"><div class="v">😊 ${fbc[0]} · 🤔 ${fbc[1]} · 😟 ${fbc[2]}</div><div class="l">кері байланыс</div></div>`;
+ <div class="stat"><div class="v" style="font-size:24px;white-space:nowrap">😊 ${fbc[0]} · 🤔 ${fbc[1]} · 😟 ${fbc[2]}</div><div class="l">кері байланыс</div></div>`;
  // table
  if(!L.length){$('#tbl').innerHTML=`<tr><td class="empty">Оқушылар әлі кірген жоқ. Оларға QR-ды көрсетіңіз.</td></tr>`}
  else{let g='',last='',span=0;const gs=[];cols.forEach(c=>{if(c[2]!==last){gs.push([c[2],1]);last=c[2]}else gs[gs.length-1][1]++});
@@ -177,6 +195,42 @@ function demo(){const names=['Айдана С.','Ерлан Б.','Әлихан �
    else if(k==='fb')s.d[k]={a:[i%3,i===1?'A−B мен B−A айырмасы?':''],sent:true};
    else if(k==='bb')s.d[k]={a:[0,i%3],sent:true};else s.d[k]={a:[i%3],sent:true}}
   s.t=Date.now();S[id]=s});n++;render();if(n<15)setTimeout(tick,1500)};tick()}
+
+/* ---- сабақ барысы (ҚМЖ уақыты) ---- */
+const PLAN=[
+ [0,1,'Ұйымдастыру','Сәлемдесу, қатысқандар саны. «QR» батырмасымен iPad-ты көрсетіңіз – оқушылар кіріп, атын жазады.','Тақтада: күні, тақырып'],
+ [1,4,'Ұйымдастыру','Veo 3 бейнесі (iPad). «Сөйлемді жалғастыр» – оқушылар телефонда «Бастау» бөлімінде жазады. «Шапалақ».','Тақтада: құндылық – бірлік және ынтымақ'],
+ [4,5,'Ұйымдастыру','Сабақтың мақсатымен таныстыру.','Тақтада: 3 мақсат (алдын ала жазылған)'],
+ [5,7,'Сабақтың басы','Үй тапсырмасын тексеру: №4.17 (n = 8), №4.30 (10; 15 қосылғыш). Мақтау-мадақтау.','Тақтада: жауаптарды ашу'],
+ [7,11,'Сабақтың басы','Жаңа тақырып: элементар оқиға, U (сүйек, тиын, асық), ақиқат / жалған, үйлесімді / үйлесімсіз, тең мүмкіндікті, қарама-қарсы, тәуелсіз.','Тақтада: U = {A₁,…,A₆}; U = {Е, Т}; Ā'],
+ [11,12,'Сабақтың басы','Амалдар: A + B, A · B, A − B, B ⊂ A.','Тақтада: «немесе / және / емес» кестесі'],
+ [12,15,'Сабақтың басы','Мысал: A = {A₂,A₄,A₆}, B = {A₁,A₂}. Оқушылар телефонда «Жаңа тақырып» → Венн. 4.1-сурет.','Тақтада: екі шеңбер, A₁…A₆ орны'],
+ [15,18,'Сабақтың ортасы','№4.50 – бір оқушы тақтада, қалғандары телефонда «Бекіту».','Кестеден 4.50 бағанын бақылаңыз'],
+ [18,21,'Сабақтың ортасы','№4.52, №4.53 тақтада. «Басбармақ» – телефонда.',''],
+ [21,23,'Сабақтың ортасы','№4.51: B ⊂ A ⇒ A + B = A, A · B = B.','Тақтада: B шеңбері A-ның ішінде'],
+ [23,27,'Сабақтың ортасы','№4.54 – екі оқушы тақтада (1–2 және 3–4 тармақ).',''],
+ [27,33,'Сабақтың ортасы','Жұппен жұмыс: №4.55, №4.66. «Плюс, минус, қызықты» – телефонда.','Төмендегі мәтіндер бөлімін қараңыз'],
+ [33,40,'Сабақтың ортасы','ҚБ: «ҚБ ашу» батырмасын басыңыз! 9 сұрақ, 10 балл. Байланыс болмаса – код 0912.','ҚБ балдары кестеде бірден шығады'],
+ [40,42,'Сабақтың соңы','Кері байланыс: телефонда «Соңы» – түсіндім / сұрақтарым бар / түсінбедім.','Сұрақтарды төменгі тізімнен оқыңыз'],
+ [42,43,'Сабақтың соңы','Үй тапсырмасы: 4.2.1-тармақ, 120–121-бет 1–4-сұрақтар, өз мысалдары.','Тақтада: үй тапсырмасы'],
+ [43,45,'Сабақтың соңы','Бағаларды айту («Баға» бағаны), алғыс. «CSV» – журналға.','']];
+let t0=null,manual=null;try{t0=+localStorage.getItem('s22t_t0')||null}catch(e){}
+function curIdx(m){for(let i=PLAN.length-1;i>=0;i--)if(m>=PLAN[i][0])return i;return 0}
+function flow(){const go=$('#go');
+ if(!t0){go.textContent='▶ Сабақты бастау';return}
+ go.textContent='■ Тоқтату';const sec=Math.max(0,(Date.now()-t0)/1000),m=sec/60;
+ $('#clk').textContent=Math.floor(m)+':'+String(Math.floor(sec%60)).padStart(2,'0');
+ const i=manual??curIdx(m),P=PLAN[Math.min(i,PLAN.length-1)],N=PLAN[i+1];
+ $('#now').innerHTML=`<b>${P[0]}–${P[1]} мин · ${P[2]}</b><span>${P[3]}</span>${P[4]?`<span><br><i>${P[4]}</i></span>`:''}`;
+ $('#nx').textContent=N?`Келесі (${N[0]}-мин): ${N[3].slice(0,70)}${N[3].length>70?'…':''}`:(m>45?'Сабақ уақыты бітті':'');
+ $('#bar').style.width=Math.min(100,m/45*100)+'%';
+ $('#clk').style.color=m>45?'#ff8a7a':'';
+ $('#kb').classList.toggle('pulse',i===12&&!kbOpen)}
+$('#go').onclick=()=>{if(t0){if(!confirm('Таймерді тоқтатамыз ба?'))return;t0=null;manual=null;try{localStorage.removeItem('s22t_t0')}catch(e){}$('#clk').textContent='0:00';$('#bar').style.width=0;$('#now').innerHTML='<b>Сабақ тоқтатылды</b>';$('#nx').textContent='';$('#kb').classList.remove('pulse')}
+ else{t0=Date.now();manual=null;try{localStorage.setItem('s22t_t0',t0)}catch(e){}}flow()};
+$('#prev').onclick=()=>{if(!t0)return;const m=(Date.now()-t0)/60000;manual=Math.max(0,(manual??curIdx(m))-1);flow()};
+$('#next').onclick=()=>{if(!t0)return;const m=(Date.now()-t0)/60000;manual=Math.min(PLAN.length-1,(manual??curIdx(m))+1);flow()};
+setInterval(()=>{if(t0&&manual!==null&&curIdx((Date.now()-t0)/60000)===manual)manual=null;flow()},1000);flow();
 kbBtn();render();connect();
 </script>
 </body>
