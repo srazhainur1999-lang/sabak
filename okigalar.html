@@ -240,10 +240,10 @@ try{if(window.THREE){(()=>{
  for(let i=0;i<P.length;i++)pos[i]=P[i]*D.s;
  for(let i=0;i<AO.length;i++){const a=AO[i]/255;col[3*i]=a;col[3*i+1]=a*.98;col[3*i+2]=a*.93}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('color',new T.BufferAttribute(col,3));g.setIndex(new T.BufferAttribute(I,1));g.computeVertexNormals();
- const asyq=new T.Group(),body=new T.Mesh(g,new T.MeshStandardMaterial({color:0xe6d8b6,roughness:.62,vertexColors:true}));body.castShadow=true;body.scale.setScalar(1.15);asyq.add(body);
+ const asyq=new T.Group(),body=new T.Mesh(g,new T.MeshStandardMaterial({color:0xe6d8b6,roughness:.62,vertexColors:true}));body.castShadow=true;body.scale.setScalar(.78);asyq.add(body);
  const spin=new T.Group();spin.add(asyq);sc.add(spin);
  const X=new T.Vector3(1,0,0),Y=new T.Vector3(0,1,0);
- const face={алшы:0,тәйкі:Math.PI,бүк:-Math.PI/2,шік:Math.PI/2},rest={алшы:0.835,тәйкі:0.835,бүк:0.685,шік:0.720};
+ const face={алшы:0,тәйкі:Math.PI,бүк:-Math.PI/2,шік:Math.PI/2},rest={алшы:0.566,тәйкі:0.566,бүк:0.465,шік:0.488};
  const target=(s,yaw)=>new T.Quaternion().setFromAxisAngle(Y,yaw).multiply(new T.Quaternion().setFromAxisAngle(X,face[s]));
  asyq.quaternion.copy(target('алшы',.5));asyq.position.y=rest['алшы'];
  function size(){const w=box.clientWidth,h=box.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
